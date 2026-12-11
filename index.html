@@ -268,7 +268,6 @@
             <div class="form-group">
               <label>Sort By</label>
               <select id="athleteSortBy" onchange="app.filterAndSortAthletes()">
-                <option value="lastName">Last Name (A-Z)</option>
                 <option value="firstName">First Name (A-Z)</option>
                 <option value="program">Program</option>
                 <option value="assessments">Assessments (High to Low)</option>
@@ -783,6 +782,10 @@
         }
       },
 
+      sortedMetricEntries() {
+        return Object.entries(this.metrics).sort((a, b) => a[1].localeCompare(b[1]));
+      },
+
       updateMetricSelects() {
         const selects = ['metricSelect', 'assMetric', 'athleteMetricSelect'];
         selects.forEach(selectId => {
@@ -790,7 +793,7 @@
           if (select) {
             const current = select.value;
             select.innerHTML = '<option value="">Select metric...</option>' +
-              Object.entries(this.metrics).map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+              this.sortedMetricEntries().map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
             select.value = current;
           }
         });
@@ -899,16 +902,16 @@
           this.athletesData = athletes.map(a => ({
             ...a,
             assessmentCount: assessments.filter(as => as.athlete_id === a.id).length,
-            firstName: a.name.split(' ').slice(0, -1).join(' ') || a.name,
+            firstName: a.name.trim().split(/\s+/)[0],
             lastName: a.name.split(' ').pop()
           }));
           
           // Populate athlete selector in assessments section
           const sel = document.getElementById('assAthlete');
           const sortedAthletes = [...athletes].sort((a, b) => {
-            const lastA = a.name.split(' ').pop().toLowerCase();
-            const lastB = b.name.split(' ').pop().toLowerCase();
-            return lastA.localeCompare(lastB);
+            const firstA = a.name.trim().split(/\s+/)[0].toLowerCase();
+            const firstB = b.name.trim().split(/\s+/)[0].toLowerCase();
+            return firstA.localeCompare(firstB);
           });
           sel.innerHTML = '<option value="">Select athlete...</option>' + sortedAthletes.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
           
@@ -947,9 +950,8 @@
               return a.program.localeCompare(b.program);
             case 'assessments':
               return b.assessmentCount - a.assessmentCount;
-            case 'lastName':
             default:
-              return a.lastName.localeCompare(b.lastName);
+              return a.firstName.localeCompare(b.firstName);
           }
         });
         
@@ -987,7 +989,7 @@
       clearAthleteFilters() {
         document.getElementById('athleteSearch').value = '';
         document.getElementById('athleteProgramFilter').value = '';
-        document.getElementById('athleteSortBy').value = 'lastName';
+        document.getElementById('athleteSortBy').value = 'firstName';
         this.filterAndSortAthletes();
       },
 
@@ -1200,7 +1202,7 @@
           if (metrics.length === 0) {
             tbody.innerHTML = '<tr><td colspan="2" class="empty">No metrics yet</td></tr>';
           } else {
-            tbody.innerHTML = metrics.map(m => `
+            tbody.innerHTML = [...metrics].sort((a, b) => a.name.localeCompare(b.name)).map(m => `
               <tr>
                 <td>${m.name}</td>
                 <td>
@@ -1482,11 +1484,11 @@
       async initAnalyticsTab() {
         const athletes = await this.loadAthletes();
         
-        // Sort athletes by last name A-Z
+        // Sort athletes by first name A-Z
         const sorted = [...athletes].sort((a, b) => {
-          const lastNameA = a.name.split(' ').pop().toLowerCase();
-          const lastNameB = b.name.split(' ').pop().toLowerCase();
-          return lastNameA.localeCompare(lastNameB);
+          const firstNameA = a.name.trim().split(/\s+/)[0].toLowerCase();
+          const firstNameB = b.name.trim().split(/\s+/)[0].toLowerCase();
+          return firstNameA.localeCompare(firstNameB);
         });
         
         const select = document.getElementById('analyticsAthlete');
@@ -1495,7 +1497,7 @@
         
         const metrics = await this.loadMetrics();
         const checkboxes = document.getElementById('metricCheckboxes');
-        const metricArray = Object.entries(this.metrics);
+        const metricArray = this.sortedMetricEntries();
         
         if (metricArray.length === 0) {
           checkboxes.innerHTML = '<p style="grid-column: 1/-1; color: #999;">No metrics available</p>';
@@ -1696,7 +1698,7 @@
                 <button type="button" class="secondary" onclick="app.setAllDisplayMetrics(false)" style="width: auto; min-height: 32px; padding: 4px 10px; font-size: 12px;">Clear</button>
               </span>
             </div>
-            ${Object.entries(this.metrics).map(([id, name]) => `
+            ${this.sortedMetricEntries().map(([id, name]) => `
               <label style="display: flex; align-items: center; gap: 10px; padding: 8px 6px; margin: 0; font-weight: normal; font-size: 14px; text-align: left; cursor: pointer; border-bottom: 1px solid #eee;">
                 <input type="checkbox" value="${id}" onchange="app.updateDisplay()" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0;">
                 <span>${name}</span>
@@ -1872,9 +1874,9 @@
         const athleteSelect = document.getElementById('insightsAthlete');
         if (athleteSelect) {
           const sorted = [...athletes].sort((a, b) => {
-            const lastA = a.name.split(' ').pop().toLowerCase();
-            const lastB = b.name.split(' ').pop().toLowerCase();
-            return lastA.localeCompare(lastB);
+            const firstA = a.name.trim().split(/\s+/)[0].toLowerCase();
+            const firstB = b.name.trim().split(/\s+/)[0].toLowerCase();
+            return firstA.localeCompare(firstB);
           });
           athleteSelect.innerHTML = '<option value="">Choose athlete...</option>' +
             sorted.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
@@ -1892,7 +1894,7 @@
         const metricSelect = document.getElementById('insightsMetric');
         const programMetricSelect = document.getElementById('insightsProgramMetric');
         const metricOptions = '<option value="">Choose metric...</option>' +
-          Object.entries(this.metrics).map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+          this.sortedMetricEntries().map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
         if (metricSelect) metricSelect.innerHTML = metricOptions;
         if (programMetricSelect) programMetricSelect.innerHTML = metricOptions;
       },
